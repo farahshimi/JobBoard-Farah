@@ -1,40 +1,43 @@
 package com.educonnect.job;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import com.educonnect.job.entity.Job;
+import com.educonnect.job.service.JobService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
 
-/**
- * Endpoint de demonstration utilise pour verifier le routage via l'API Gateway
- * et le load balancing entre plusieurs instances.
- */
 @RestController
-@RequestMapping("/jobs")
+@RequestMapping({"/jobs", "/api/jobs", "/mic2/jobs"})
 public class JobController {
 
-    @Value("${server.port:8082}")
-    private String port;
+    private final JobService jobService;
+
+    public JobController(JobService jobService) {
+        this.jobService = jobService;
+    }
 
     @GetMapping
-    public Map<String, Object> lister() {
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("service", "JOB-SERVICE");
-        response.put("message", "Liste des offres d'emploi");
-        response.put("port", port);
-        return response;
+    public List<Job> lister() {
+        return jobService.findAll();
     }
 
     @GetMapping("/{id}")
-    public Map<String, Object> detail(@PathVariable Long id) {
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("service", "JOB-SERVICE");
-        response.put("id", id);
-        response.put("port", port);
-        return response;
+    public Job detail(@PathVariable Long id) {
+        return jobService.findById(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Job create(@RequestBody Job job) {
+        return jobService.create(job);
+    }
+
+    @PatchMapping("/{id}/availability")
+    public Job updateAvailability(
+            @PathVariable Long id,
+            @RequestParam Boolean available) {
+
+        return jobService.updateAvailability(id, available);
     }
 }
